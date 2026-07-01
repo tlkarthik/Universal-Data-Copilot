@@ -58,3 +58,12 @@ data/
 *.csv
 *.parquet
 *.json.gz
+
+# Logs and PID files
+*.pid
+backend/logs/*.log
+backend/logs/*.jsonl
+logs/
+
+# Audit reports (may contain sensitive data)
+audit_report.txt
