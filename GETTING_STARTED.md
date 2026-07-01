@@ -101,8 +101,9 @@ docker-compose down
 ### Issue: Snowflake connection timeout
 **Solution:** 
 1. Check your `.env` file has correct credentials
-2. Verify Snowflake account identifier: `TLKARTHIK89.ap-southeast-7.aws`
+2. Verify Snowflake account identifier: `vh39520.ap-southeast-7.aws`
 3. Check if your warehouse is running in Snowflake UI
+4. Make sure you're using the account locator from your Snowflake URL
 
 ### Issue: `pip install` fails
 **Solution:** 

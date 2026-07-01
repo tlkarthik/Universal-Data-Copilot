@@ -79,5 +79,5 @@ async def health_check():
 
 
 # Import and include routers
-# from app.api import query_router
-# app.include_router(query_router, prefix="/api/query", tags=["query"])
+from app.api import query_router
+app.include_router(query_router, prefix="/api/query", tags=["query"])

@@ -93,18 +93,24 @@ def generate_employees(count: int) -> pd.DataFrame:
 
     data = []
     for i in range(1, count + 1):
+        # For the first employee, use empty string instead of None
+        manager = f"EMP{random.randint(1, max(1, i-1)):05d}" if i > 1 else ""
+
         data.append({
             "employee_id": f"EMP{i:05d}",
             "employee_name": fake.name(),
             "department": random.choice(["Procurement", "Finance", "Operations", "IT", "HR"]),
             "cost_center": f"CC{random.randint(1000, 9999)}",
-            "manager_id": f"EMP{random.randint(1, max(1, i-1)):05d}" if i > 1 else None,
+            "manager_id": manager,
             "region": random.choice(list(set(REGIONS.values()))),
             "designation": random.choice(["Buyer", "Senior Buyer", "Procurement Manager", "Director"]),
             "status": "ACTIVE",
         })
 
-    return pd.DataFrame(data)
+    df = pd.DataFrame(data)
+    # Replace empty strings with None for proper NULL handling in SQL
+    df['manager_id'] = df['manager_id'].replace('', None)
+    return df
 
 
 def generate_items(count: int) -> pd.DataFrame:
@@ -198,28 +204,29 @@ def create_snowflake_tables(conn):
 
 
 def load_to_snowflake(df: pd.DataFrame, table_name: str, conn):
-    """Load dataframe to Snowflake table."""
+    """Load dataframe to Snowflake table using write_pandas."""
     logger.info(f"Loading {len(df):,} rows into {table_name}...")
+
+    from snowflake.connector.pandas_tools import write_pandas
 
     cursor = conn.cursor()
     cursor.execute(f"USE DATABASE {os.getenv('SNOWFLAKE_DATABASE')}")
     cursor.execute(f"USE SCHEMA {os.getenv('SNOWFLAKE_SCHEMA')}")
-
-    # Convert DataFrame to list of tuples
-    columns = ', '.join(df.columns)
-    placeholders = ', '.join(['%s'] * len(df.columns))
-    insert_query = f"INSERT INTO {table_name} ({columns}) VALUES ({placeholders})"
-
-    # Insert in batches
-    batch_size = 1000
-    for i in range(0, len(df), batch_size):
-        batch = df.iloc[i:i+batch_size]
-        cursor.executemany(insert_query, batch.values.tolist())
-        if i % 10000 == 0:
-            logger.info(f"  Loaded {i:,} / {len(df):,} rows...")
-
-    logger.info(f"✓ Loaded {len(df):,} rows into {table_name}")
     cursor.close()
+
+    # Use Snowflake's write_pandas which handles NaN/None properly
+    success, nchunks, nrows, _ = write_pandas(
+        conn=conn,
+        df=df,
+        table_name=table_name.upper(),
+        overwrite=False,  # Append data
+        quote_identifiers=False
+    )
+
+    if success:
+        logger.info(f"✓ Loaded {nrows} rows into {table_name}")
+    else:
+        logger.error(f"✗ Failed to load data into {table_name}")
 
 
 def main():
