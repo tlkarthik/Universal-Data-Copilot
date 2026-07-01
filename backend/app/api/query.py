@@ -2,7 +2,7 @@
 import logging
 from fastapi import APIRouter, HTTPException
 from app.models import QueryRequest, QueryResponse
-from app.agents import process_query
+from app.agents.workflow_v2 import process_query_v2
 
 logger = logging.getLogger(__name__)
 
@@ -12,7 +12,7 @@ router = APIRouter()
 @router.post("/", response_model=QueryResponse)
 async def query_data(request: QueryRequest):
     """
-    Process a natural language query and return results.
+    Process a natural language query and return results (2-agent workflow).
 
     Args:
         request: Query request with natural language question
@@ -20,11 +20,11 @@ async def query_data(request: QueryRequest):
     Returns:
         Query response with SQL, explanation, and results
     """
-    logger.info(f"Received query: {request.question}")
+    logger.info(f"Received query (2-agent): {request.question}")
 
     try:
-        # Process through agent workflow
-        final_state = await process_query(request.question)
+        # Process through 2-agent workflow
+        final_state = await process_query_v2(request.question)
 
         # Check for errors
         if final_state.get("error"):
