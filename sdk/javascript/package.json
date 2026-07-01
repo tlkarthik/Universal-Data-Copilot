@@ -1,0 +1,23 @@
+{
+  "name": "@universal/data-copilot",
+  "version": "1.0.0",
+  "description": "JavaScript SDK for Universal Data Copilot",
+  "main": "src/index.js",
+  "scripts": {
+    "test": "echo \"No tests yet\"",
+    "example": "node examples/basic.js"
+  },
+  "keywords": [
+    "data",
+    "sql",
+    "ai",
+    "copilot",
+    "procurement",
+    "analytics"
+  ],
+  "author": "Your Team",
+  "license": "MIT",
+  "engines": {
+    "node": ">=14.0.0"
+  }
+}

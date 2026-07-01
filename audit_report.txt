@@ -1,0 +1,100 @@
+================================================================================
+DATA QUALITY AUDIT REPORT
+================================================================================
+
+[1. REFERENTIAL INTEGRITY CHECK]
+--------------------------------------------------------------------------------
+[OK] Contracts with invalid supplier_id: 0 (should be 0)
+[OK] Contracts with invalid created_by: 0 (should be 0)
+[OK] POs with invalid supplier_id: 0 (should be 0)
+[OK] POs with invalid contract_id: 0 (should be 0)
+[OK] PO Lines with invalid po_id: 0 (should be 0)
+[OK] Invoices with invalid po_id: 0 (should be 0)
+[OK] Payments with invalid invoice_id: 0 (should be 0)
+
+[2. DATE LOGIC VALIDATION]
+--------------------------------------------------------------------------------
+[OK] Contracts with end_date <= start_date: 0 (should be 0)
+[OK] POs with delivery_date <= po_date: 0 (should be 0)
+[OK] Invoices with due_date <= invoice_date: 0 (should be 0)
+[OK] Requisitions approved before request: 0 (should be 0)
+
+[3. AMOUNT VALIDATION]
+--------------------------------------------------------------------------------
+[OK] Contracts with zero/negative value: 0 (should be 0)
+[OK] POs with zero/negative amount: 0 (should be 0)
+[ERROR] PO lines with amount mismatch: 217089 (should be 0)
+[OK] Invoices with tax calculation error: 0 (should be 0)
+
+[4. BUSINESS LOGIC VALIDATION]
+--------------------------------------------------------------------------------
+[OK] PO lines over-received by >10%: 0 (low is good)
+[ERROR] Goods receipts with qty mismatch: 10210 (should be 0)
+[OK] Payments exceeding invoice by >1%: 0 (should be 0)
+[OK] Invoices for cancelled POs: 0 (low is good)
+
+[5. STATUS CONSISTENCY]
+--------------------------------------------------------------------------------
+[OK] POs with status/delivery mismatch: 0 (low is acceptable)
+[OK] Paid invoices without payment records: 0 (should be 0)
+
+[6. SAMPLE DATA INSPECTION]
+--------------------------------------------------------------------------------
+
+Sample Contract:
+  CN-2024-00817: Klein, Lee and Anderson, $2,292,223.38, Expired, 2024-12-16 to 2026-05-15
+
+Sample Purchase Order with Supplier:
+  PO-2026-000001: Arias, King and Prince, $280,711.93, Draft, 2026-07-10 -> 2026-09-20
+
+Sample Invoice with PO:
+  SI-5616-2025-00616: PO PO-2025-000010, Lopez, David and Pearson, $16,098.31, Paid
+
+[7. VIEW VALIDATION]
+--------------------------------------------------------------------------------
+
+v_supplier_spend_summary (top 3):
+  Pruitt Group: 121 POs, $32,710,221.99 total, $270,332.41 avg
+  Velez, Lynch and Pineda: 108 POs, $27,882,864.32 total, $258,174.67 avg
+  Maldonado-Murphy: 104 POs, $26,039,741.89 total, $250,382.13 avg
+
+v_open_po_dashboard (sample):
+  PO-2026-000016: Greene-Russell, On Track, -36 days
+  PO-2026-000020: Cole LLC, On Track, -62 days
+  PO-2026-000027: Washington-Olson, On Track, -34 days
+
+v_invoice_aging (aging buckets):
+  Due Within 30 Days: 465 invoices, $111,962,903.46
+  Due Within 7 Days: 133 invoices, $33,994,343.29
+  Not Due: 1468 invoices, $372,642,908.50
+  Overdue: 1176 invoices, $290,551,096.92
+
+[8. COMPLEX JOIN TEST]
+--------------------------------------------------------------------------------
+
+3-Way Match Sample (PO vs Invoice vs GR):
+  PO PO-2025-001410: Invoice SI-2503-2025-05318, PO=$429,917.75, Inv=$380,014.08, Var=$-49,903.67, 2 receipts
+  PO PO-2026-033828: Invoice SI-1479-2026-04665, PO=$376,125.15, Inv=$323,584.77, Var=$-52,540.38, 2 receipts
+  PO PO-2025-020596: Invoice SI-7775-2026-05149, PO=$397,870.29, Inv=$320,742.74, Var=$-77,127.55, 2 receipts
+
+[9. DATA DISTRIBUTION]
+--------------------------------------------------------------------------------
+
+PO Status Distribution:
+  Draft                    : 33,276 ( 66.6%)
+  Approved                 :  5,874 ( 11.8%)
+  Partially Received       :  3,106 (  6.2%)
+  Cancelled                :  2,526 (  5.0%)
+  Closed                   :  1,988 (  4.0%)
+  Fully Received           :  1,983 (  4.0%)
+  Acknowledged             :  1,139 (  2.3%)
+  Sent to Supplier         :    108 (  0.2%)
+
+Invoice Payment Status Distribution:
+  Paid                     :  2,422 ( 42.8%)
+  Unpaid                   :  2,066 ( 36.5%)
+  Overdue                  :  1,176 ( 20.8%)
+
+================================================================================
+AUDIT COMPLETE
+================================================================================

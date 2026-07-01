@@ -15,13 +15,8 @@ class IntentAgent:
     """Extract intent from natural language queries."""
 
     def __init__(self):
-        """Initialize the Intent Agent."""
-        self.llm = ChatOpenAI(
-            model="gpt-4o",
-            temperature=0,
-            api_key=settings.openai_api_key
-        )
-
+        """Initialize the Intent Agent with default settings."""
+        self.default_api_key = settings.openai_api_key
         self.parser = JsonOutputParser(pydantic_object=Intent)
 
         self.prompt = ChatPromptTemplate.from_messages([
@@ -68,6 +63,14 @@ Return ONLY valid JSON matching the schema. No additional text.
             ("human", "{question}")
         ])
 
+    def _get_llm(self, api_key: str = None):
+        """Get LLM instance with specified or default API key."""
+        return ChatOpenAI(
+            model="gpt-4o",
+            temperature=0,
+            api_key=api_key or self.default_api_key
+        )
+
     def extract_intent(self, state: AgentState) -> AgentState:
         """
         Extract intent from the user's question.
@@ -79,11 +82,15 @@ Return ONLY valid JSON matching the schema. No additional text.
             Updated state with 'intent'
         """
         question = state["question"]
+        api_key = state.get("api_key")
         logger.info(f"Intent Agent: Extracting intent from: {question}")
 
         try:
+            # Get LLM with appropriate API key
+            llm = self._get_llm(api_key)
+
             # Create the chain
-            chain = self.prompt | self.llm | self.parser
+            chain = self.prompt | llm | self.parser
 
             # Get format instructions
             format_instructions = self.parser.get_format_instructions()

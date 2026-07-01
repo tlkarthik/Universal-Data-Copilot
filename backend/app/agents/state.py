@@ -8,6 +8,7 @@ class AgentState(TypedDict):
 
     # Input
     question: str
+    api_key: Optional[str]  # User-provided OpenAI API key
 
     # Intent Extraction Agent output
     intent: Optional[Intent]

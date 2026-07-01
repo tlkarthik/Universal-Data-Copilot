@@ -9,7 +9,7 @@ from app.agents.state import AgentState
 logger = logging.getLogger(__name__)
 
 
-# Schema metadata (from planner_agent)
+# Complete procurement schema metadata
 SCHEMA_METADATA = {
     "supplier_master": {
         "columns": ["supplier_id", "supplier_name", "supplier_type", "country", "region", "city",
@@ -28,16 +28,85 @@ SCHEMA_METADATA = {
                    "manufacturer", "brand", "country_of_origin", "status"],
         "description": "Item/product master data",
         "primary_key": "item_id"
+    },
+    "contracts": {
+        "columns": ["contract_id", "contract_number", "supplier_id", "contract_type", "start_date", "end_date",
+                   "total_value", "status", "payment_terms", "currency", "created_by", "created_date"],
+        "description": "Supplier contracts with terms and validity",
+        "primary_key": "contract_id",
+        "foreign_keys": {"supplier_id": "supplier_master", "created_by": "employee_master"}
+    },
+    "requisitions": {
+        "columns": ["requisition_id", "requisition_number", "requestor_id", "department", "request_date",
+                   "required_date", "status", "priority", "justification", "total_amount", "approved_by", "approved_date"],
+        "description": "Purchase requisitions from employees",
+        "primary_key": "requisition_id",
+        "foreign_keys": {"requestor_id": "employee_master"}
+    },
+    "purchase_orders": {
+        "columns": ["po_id", "po_number", "supplier_id", "requisition_id", "contract_id", "buyer_id",
+                   "po_date", "delivery_date", "status", "total_amount", "currency", "payment_terms",
+                   "ship_to_location", "delivery_status", "created_date"],
+        "description": "Purchase orders issued to suppliers",
+        "primary_key": "po_id",
+        "foreign_keys": {"supplier_id": "supplier_master", "requisition_id": "requisitions",
+                        "contract_id": "contracts", "buyer_id": "employee_master"}
+    },
+    "purchase_order_lines": {
+        "columns": ["po_line_id", "po_id", "line_number", "item_id", "description", "quantity",
+                   "unit_price", "line_amount", "uom", "delivery_date", "received_quantity", "status"],
+        "description": "Line items in purchase orders",
+        "primary_key": "po_line_id",
+        "foreign_keys": {"po_id": "purchase_orders", "item_id": "item_master"}
+    },
+    "goods_receipts": {
+        "columns": ["gr_id", "gr_number", "po_line_id", "po_id", "receipt_date", "received_quantity",
+                   "accepted_quantity", "rejected_quantity", "received_by", "status", "quality_check_status", "notes"],
+        "description": "Goods receipts for deliveries",
+        "primary_key": "gr_id",
+        "foreign_keys": {"po_line_id": "purchase_order_lines", "po_id": "purchase_orders", "received_by": "employee_master"}
+    },
+    "invoices": {
+        "columns": ["invoice_id", "invoice_number", "supplier_id", "po_id", "invoice_date", "due_date",
+                   "total_amount", "tax_amount", "net_amount", "currency", "status", "payment_status",
+                   "received_date", "approved_by", "approved_date"],
+        "description": "Supplier invoices",
+        "primary_key": "invoice_id",
+        "foreign_keys": {"supplier_id": "supplier_master", "po_id": "purchase_orders"}
+    },
+    "payments": {
+        "columns": ["payment_id", "payment_number", "invoice_id", "supplier_id", "payment_date",
+                   "payment_amount", "payment_method", "reference_number", "status", "processed_by", "bank_account"],
+        "description": "Payments made to suppliers",
+        "primary_key": "payment_id",
+        "foreign_keys": {"invoice_id": "invoices", "supplier_id": "supplier_master", "processed_by": "employee_master"}
     }
 }
 
 # Entity to table mapping
 ENTITY_TABLE_MAP = {
     "supplier": "supplier_master",
+    "vendor": "supplier_master",
     "employee": "employee_master",
     "buyer": "employee_master",
+    "requestor": "employee_master",
     "item": "item_master",
-    "product": "item_master"
+    "product": "item_master",
+    "contract": "contracts",
+    "agreement": "contracts",
+    "requisition": "requisitions",
+    "purchase_request": "requisitions",
+    "purchase_order": "purchase_orders",
+    "po": "purchase_orders",
+    "order": "purchase_orders",
+    "po_line": "purchase_order_lines",
+    "line_item": "purchase_order_lines",
+    "goods_receipt": "goods_receipts",
+    "gr": "goods_receipts",
+    "receipt": "goods_receipts",
+    "invoice": "invoices",
+    "bill": "invoices",
+    "payment": "payments"
 }
 
 
@@ -45,12 +114,8 @@ class EnhancedSQLAgent:
     """Generate SQL directly from intent and schema (no intermediate planner)."""
 
     def __init__(self):
-        """Initialize the Enhanced SQL Agent."""
-        self.llm = ChatOpenAI(
-            model="gpt-4o",
-            temperature=0,
-            api_key=settings.openai_api_key
-        )
+        """Initialize the Enhanced SQL Agent with default settings."""
+        self.default_api_key = settings.openai_api_key
 
         self.prompt = ChatPromptTemplate.from_messages([
             ("system", """You are an expert SQL generator for Snowflake databases.
@@ -137,6 +202,14 @@ Intent:
 Generate the SQL query:""")
         ])
 
+    def _get_llm(self, api_key: str = None):
+        """Get LLM instance with specified or default API key."""
+        return ChatOpenAI(
+            model="gpt-4o",
+            temperature=0,
+            api_key=api_key or self.default_api_key
+        )
+
     def _get_schema_info(self) -> str:
         """Get formatted schema information."""
         info = []
@@ -180,6 +253,7 @@ Generate the SQL query:""")
             return state
 
         question = state["question"]
+        api_key = state.get("api_key")
         logger.info(f"Enhanced SQL Agent: Generating SQL for entities: {intent.entities}")
 
         try:
@@ -187,8 +261,11 @@ Generate the SQL query:""")
             tables = self._identify_tables(intent.entities)
             state["tables_used"] = tables  # Store for audit
 
+            # Get LLM with appropriate API key
+            llm = self._get_llm(api_key)
+
             # Create the chain
-            chain = self.prompt | self.llm
+            chain = self.prompt | llm
 
             # Format filters for prompt
             filters_str = ", ".join([

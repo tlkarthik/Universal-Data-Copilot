@@ -19,14 +19,6 @@ export default function QueryInput({ onSubmit, isLoading }: QueryInputProps) {
     }
   };
 
-  const sampleQueries = [
-    "Show top 10 suppliers by region",
-    "List all suppliers in APAC region",
-    "Count employees by department",
-    "Show suppliers with high risk score",
-    "List items in Electronics category"
-  ];
-
   return (
     <div className="w-full max-w-4xl mx-auto">
       <form onSubmit={handleSubmit} className="relative">
@@ -52,23 +44,6 @@ export default function QueryInput({ onSubmit, isLoading }: QueryInputProps) {
           <Send className="w-5 h-5" />
         </button>
       </form>
-
-      {/* Sample queries */}
-      <div className="mt-4">
-        <p className="text-sm text-gray-600 mb-2">Try these examples:</p>
-        <div className="flex flex-wrap gap-2">
-          {sampleQueries.map((query, index) => (
-            <button
-              key={index}
-              onClick={() => !isLoading && onSubmit(query)}
-              disabled={isLoading}
-              className="px-3 py-1 text-sm bg-gray-100 hover:bg-gray-200 rounded-full transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
-            >
-              {query}
-            </button>
-          ))}
-        </div>
-      </div>
     </div>
   );
 }

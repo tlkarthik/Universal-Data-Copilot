@@ -106,17 +106,20 @@ def create_workflow_v2() -> StateGraph:
 query_workflow_v2 = create_workflow_v2()
 
 
-async def process_query_v2(question: str) -> AgentState:
+async def process_query_v2(question: str, api_key: str = None) -> AgentState:
     """
     Process a natural language question through the 2-agent workflow.
 
     Args:
         question: Natural language question
+        api_key: Optional user-provided OpenAI API key
 
     Returns:
         Final state with results
     """
     logger.info(f"=== Processing Query (2-Agent): {question} ===")
+    if api_key:
+        logger.info("Using user-provided API key")
 
     initial_state: AgentState = {
         "question": question,
@@ -127,6 +130,7 @@ async def process_query_v2(question: str) -> AgentState:
         "explanation": None,
         "results": None,
         "error": None,
+        "api_key": api_key,  # Pass API key through state
         "confidence": 0.0,
         "execution_time_ms": 0.0
     }

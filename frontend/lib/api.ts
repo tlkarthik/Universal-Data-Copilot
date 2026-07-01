@@ -61,11 +61,21 @@ class APIClient {
    * Send a natural language query
    */
   async query(request: QueryRequest): Promise<QueryResponse> {
+    // Get user's API key from localStorage
+    const userApiKey = typeof window !== 'undefined' ? localStorage.getItem('openai_api_key') : null;
+
+    const headers: Record<string, string> = {
+      'Content-Type': 'application/json',
+    };
+
+    // Add API key to headers if user provided one
+    if (userApiKey) {
+      headers['X-OpenAI-API-Key'] = userApiKey;
+    }
+
     const response = await fetch(`${this.baseURL}/api/query/`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers,
       body: JSON.stringify(request),
     });
 

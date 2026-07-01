@@ -49,3 +49,9 @@ class QueryResponse(BaseModel):
     row_count: int
     execution_time_ms: float
     confidence: float = Field(ge=0.0, le=1.0, description="Confidence score")
+
+    # Token usage tracking
+    prompt_tokens: Optional[int] = Field(None, description="Tokens used in prompt")
+    completion_tokens: Optional[int] = Field(None, description="Tokens used in completion")
+    total_tokens: Optional[int] = Field(None, description="Total tokens used")
+    cost_usd: Optional[float] = Field(None, description="Cost in USD")

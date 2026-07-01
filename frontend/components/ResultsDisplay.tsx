@@ -44,8 +44,8 @@ export default function ResultsDisplay({ response }: ResultsDisplayProps) {
       </div>
 
       {/* Explanation */}
-      <div className="bg-blue-50 rounded-lg p-4">
-        <p className="text-sm text-blue-800">{explanation}</p>
+      <div className="bg-orange-50 rounded-lg p-4">
+        <p className="text-sm text-orange-800">{explanation}</p>
       </div>
 
       {/* SQL */}
