@@ -1,11 +1,10 @@
-"""LangGraph workflow orchestrating the three agents."""
+"""LangGraph workflow with 2 agents (Intent + Dynamic SQL)."""
 import logging
 import time
 from langgraph.graph import StateGraph, END
 from app.agents.state import AgentState
-from app.agents.intent_agent import intent_agent
-from app.agents.planner_agent import planner_agent
-from app.agents.sql_agent import sql_agent
+from app.agents.intent import intent_agent
+from app.agents.sql import sql_agent
 from app.services import snowflake_service
 
 logger = logging.getLogger(__name__)
@@ -67,27 +66,26 @@ def should_continue(state: AgentState) -> str:
     return "execute_sql"
 
 
-# Create the LangGraph workflow
-def create_workflow() -> StateGraph:
+# Create the 2-agent LangGraph workflow
+def create_workflow_v2() -> StateGraph:
     """
-    Create the LangGraph workflow with 3 agents + execution.
+    Create the simplified 2-agent LangGraph workflow.
 
     Flow:
-    User Question → Intent Agent → Planner Agent → SQL Agent → Execute SQL → Results
+    User Question → Intent Agent → Enhanced SQL Agent → Execute SQL → Results
     """
     workflow = StateGraph(AgentState)
 
-    # Add nodes
+    # Add nodes (only 2 agents + execution)
     workflow.add_node("extract_intent", intent_agent.extract_intent)
-    workflow.add_node("create_plan", planner_agent.create_plan)
     workflow.add_node("generate_sql", sql_agent.generate_sql)
     workflow.add_node("execute_sql", execute_sql_node)
 
-    # Define edges
+    # Define edges (simplified - no planner)
     workflow.set_entry_point("extract_intent")
 
-    workflow.add_edge("extract_intent", "create_plan")
-    workflow.add_edge("create_plan", "generate_sql")
+    # Direct connection: Intent → SQL (no planner in between)
+    workflow.add_edge("extract_intent", "generate_sql")
 
     # Conditional edge after SQL generation
     workflow.add_conditional_edges(
@@ -105,38 +103,42 @@ def create_workflow() -> StateGraph:
 
 
 # Global compiled workflow
-query_workflow = create_workflow()
+query_workflow_v2 = create_workflow_v2()
 
 
-async def process_query(question: str) -> AgentState:
+async def process_query_v2(question: str, api_key: str = None) -> AgentState:
     """
-    Process a natural language question through the agent workflow.
+    Process a natural language question through the 2-agent workflow.
 
     Args:
         question: Natural language question
+        api_key: Optional user-provided OpenAI API key
 
     Returns:
         Final state with results
     """
-    logger.info(f"=== Processing Query: {question} ===")
+    logger.info(f"=== Processing Query (2-Agent): {question} ===")
+    if api_key:
+        logger.info("Using user-provided API key")
 
     initial_state: AgentState = {
         "question": question,
         "intent": None,
-        "query_plan": None,
-        "schema_context": None,
+        "query_plan": None,  # Not used in v2
+        "schema_context": None,  # Not used in v2
         "sql": None,
         "explanation": None,
         "results": None,
         "error": None,
+        "api_key": api_key,  # Pass API key through state
         "confidence": 0.0,
         "execution_time_ms": 0.0
     }
 
     try:
         # Run the workflow
-        final_state = query_workflow.invoke(initial_state)
-        logger.info(f"=== Query Processing Complete ===")
+        final_state = query_workflow_v2.invoke(initial_state)
+        logger.info(f"=== Query Processing Complete (2-Agent) ===")
         return final_state
 
     except Exception as e:

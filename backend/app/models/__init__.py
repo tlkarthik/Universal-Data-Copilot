@@ -1,5 +1,5 @@
 """Models package."""
-from .query_models import (
+from .query import (
     QueryRequest,
     QueryResponse,
     Intent,

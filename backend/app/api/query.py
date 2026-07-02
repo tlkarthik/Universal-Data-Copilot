@@ -5,10 +5,10 @@ import uuid
 from fastapi import APIRouter, HTTPException, Header
 from typing import Optional
 from app.models import QueryRequest, QueryResponse
-from app.agents.workflow_v2 import process_query_v2
-from app.core.logging_config import query_logger, token_logger, telemetry_logger, error_logger
-from app.services.token_tracker import token_tracker
-from app.services.langsmith_service import langsmith_service
+from app.agents.workflow import process_query_v2
+from app.core.logging import query_logger, token_logger, telemetry_logger, error_logger
+from app.services.token import token_tracker
+from app.services.langsmith import langsmith_service
 
 logger = logging.getLogger(__name__)
 

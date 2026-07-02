@@ -74,27 +74,35 @@ export default function OnboardingFlow({ onComplete }: OnboardingFlowProps) {
     setValidationError('');
 
     try {
-      // Test the API key with a minimal request
+      // Test the API key with a simple valid question
       const response = await fetch('http://localhost:8000/api/query/', {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
           'X-OpenAI-API-Key': apiKey.trim()
         },
-        body: JSON.stringify({ question: 'test' })
+        body: JSON.stringify({ question: 'Show suppliers' })
       });
 
       if (response.ok) {
-        // Valid key
+        // Valid key - query succeeded
         localStorage.setItem('openai_api_key', apiKey.trim());
         return true;
       } else {
         const error = await response.json();
-        setValidationError('API key validation failed. Please check your key has GPT-4o access.');
+        // Check if error is about API key or query itself
+        if (error.detail && error.detail.includes('API') || error.detail.includes('key') || error.detail.includes('401') || error.detail.includes('403')) {
+          setValidationError('API key validation failed. Please check your key has GPT-4o access.');
+        } else {
+          // Query failed but API key is likely valid
+          // Accept the key anyway since backend could connect to OpenAI
+          localStorage.setItem('openai_api_key', apiKey.trim());
+          return true;
+        }
         return false;
       }
     } catch (error) {
-      setValidationError('Unable to validate API key. Check your connection.');
+      setValidationError('Unable to validate API key. Check your connection and that backend is running on http://localhost:8000');
       return false;
     } finally {
       setIsValidating(false);

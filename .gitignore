@@ -59,11 +59,31 @@ data/
 *.parquet
 *.json.gz
 
+# Database
+*.db
+*.db-journal
+*.sqlite
+*.sqlite3
+
 # Logs and PID files
 *.pid
-backend/logs/*.log
-backend/logs/*.jsonl
+*.log
+backend/logs/
 logs/
+frontend.log
+backend.log
 
 # Audit reports (may contain sensitive data)
 audit_report.txt
+
+# Scripts output
+enterprise_*.log
+schema_*.log
+
+# Explicitly ignore any log files that might be locked
+backend.log
+frontend.log
+enterprise_data_population.log
+enterprise_db_creation.log
+schema_gen.log
+frontend/frontend_server.log

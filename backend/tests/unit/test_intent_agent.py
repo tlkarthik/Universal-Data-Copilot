@@ -1,6 +1,6 @@
 """Unit tests for Intent Extraction Agent."""
 import pytest
-from app.agents.intent_agent import intent_agent
+from app.agents.intent import intent_agent
 from app.agents.state import AgentState
 
 
